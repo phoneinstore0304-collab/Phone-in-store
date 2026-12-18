@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { siteConfig } from "@/config/site";
+import { fundasConfig } from "@/config/fundas";
+import { buildDisplayItems, whatsappLink } from "@/lib/fundas/orders";
 
 const statusInfo = {
   paid: { icon: CircleCheck, color: "text-emerald-600", label: "¡Pago aprobado!" },
@@ -23,7 +25,10 @@ export default async function OrderStatusPage({
 
   const order = await prisma.order.findUnique({
     where: { id },
-    include: { items: { include: { product: true } } },
+    include: {
+      items: { include: { product: { include: { moodCaseDesign: true } } } },
+      moodCaseLines: { include: { design: true, model: true } },
+    },
   });
   if (!order) notFound();
 
@@ -41,6 +46,8 @@ export default async function OrderStatusPage({
 
   const info = statusInfo[order.status as keyof typeof statusInfo] ?? statusInfo.pending;
   const Icon = info.icon;
+  const displayItems = buildDisplayItems(order.items, order.moodCaseLines);
+  const hasFundas = order.moodCaseLines.length > 0;
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center gap-6 px-6 py-16 text-center sm:px-10">
@@ -61,14 +68,14 @@ export default async function OrderStatusPage({
       </div>
 
       <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 text-left">
-        {order.items.map((item) => (
-          <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+        {displayItems.map((item, index) => (
+          <div key={index} className="flex items-center justify-between gap-3 text-sm">
             <span className="text-zinc-600">
-              {item.product.name}
+              {item.name}
               {item.quantity > 1 ? ` × ${item.quantity}` : ""}
             </span>
             <span className="shrink-0 font-medium text-zinc-900">
-              {formatPrice(Number(item.price) * item.quantity)}
+              {formatPrice(item.price * item.quantity)}
             </span>
           </div>
         ))}
@@ -92,7 +99,26 @@ export default async function OrderStatusPage({
         )}
       </div>
 
-      <Link href="/" className={buttonVariants()}>
+      {/* Mood Case: las fundas se sublimaron a pedido (hasta 48 hs). Para
+      coordinar un moto envío se abre WhatsApp con el mensaje armado. */}
+      {hasFundas && order.status === "paid" && (
+        <div className="flex w-full flex-col gap-3 rounded-2xl border border-border bg-muted/40 p-5 text-sm text-zinc-600">
+          <p>
+            Tus fundas se preparan en hasta {fundasConfig.leadTimeHours} hs (puede ser antes: te
+            avisamos).
+          </p>
+          <a
+            href={whatsappLink(fundasConfig.whatsapp, order.orderNumber)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants()}
+          >
+            {fundasConfig.whatsappLabel}
+          </a>
+        </div>
+      )}
+
+      <Link href={hasFundas ? fundasConfig.basePath : "/"} className={buttonVariants()}>
         Volver a la tienda
       </Link>
     </div>

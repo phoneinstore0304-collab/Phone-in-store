@@ -3,6 +3,8 @@ import { WebhookSignatureValidator } from "mercadopago";
 import { prisma } from "@/lib/prisma";
 import { getPayment } from "@/lib/payments/mercadopago";
 import { sendOrderPaidEmail } from "@/lib/email";
+import { consumeStockForOrder } from "@/lib/fundas/stock";
+import { buildDisplayItems } from "@/lib/fundas/orders";
 
 // Confirma pagos de Mercado Pago y actualiza el pedido correspondiente.
 // Nunca hay que confiar en el body de la notificación tal cual llega (lo
@@ -43,7 +45,11 @@ export async function POST(request: NextRequest) {
 
   const order = await prisma.order.findUnique({
     where: { id: orderId },
-    include: { items: { include: { product: true } }, user: true },
+    include: {
+      items: { include: { product: { include: { moodCaseDesign: true } } } },
+      user: true,
+      moodCaseLines: { include: { design: true, model: true } },
+    },
   });
   if (!order) return NextResponse.json({ received: true });
 
@@ -52,13 +58,17 @@ export async function POST(request: NextRequest) {
   if (order.status !== "pending") return NextResponse.json({ received: true });
 
   if (payment.status === "approved") {
-    await prisma.$transaction(async (tx) => {
+    const stockResult = await prisma.$transaction(async (tx) => {
       await tx.order.update({
         where: { id: order.id },
         data: { status: "paid", mpPaymentId: String(payment.id) },
       });
 
       for (const item of order.items) {
+        // Fundas de Mood Case: su stock vive en mc_stock (se descuenta abajo),
+        // no en Product.quantity.
+        if (item.product.moodCaseDesign) continue;
+
         if (item.product.isUsed) {
           await tx.product.update({ where: { id: item.productId }, data: { status: "SOLD" } });
         } else {
@@ -68,7 +78,20 @@ export async function POST(request: NextRequest) {
           });
         }
       }
+
+      // Mood Case: descuenta el stock de fundas (atómico). El cliente ya pagó,
+      // así que si justo no alcanza NO se revierte el pedido: la línea queda
+      // marcada (stockShortage) para resolverla a mano.
+      return consumeStockForOrder(tx, order.id, { onShortage: "flag" });
     });
+
+    for (const line of stockResult) {
+      if (line.shortage) {
+        console.error(
+          `[Mood Case] Pedido #${order.orderNumber} pagado SIN stock suficiente (línea ${line.lineId}). Resolver a mano / reembolsar.`,
+        );
+      }
+    }
 
     // El comprobante es un "nice to have", no algo de lo que dependa
     // confirmar el pedido — si falla el envío (ej: credenciales de Gmail
@@ -78,11 +101,8 @@ export async function POST(request: NextRequest) {
       await sendOrderPaidEmail({
         orderNumber: order.orderNumber,
         to: order.user.email,
-        items: order.items.map((item) => ({
-          name: item.product.name,
-          price: Number(item.price),
-          quantity: item.quantity,
-        })),
+        // Las fundas salen con su tipo y modelo (ver lib/fundas/orders.ts).
+        items: buildDisplayItems(order.items, order.moodCaseLines),
         total: Number(order.total),
       });
     } catch (error) {

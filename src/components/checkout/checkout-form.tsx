@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { siteConfig } from "@/config/site";
-import { useCartStore, cartTotal } from "@/lib/store/cart-store";
+import { useCartStore, cartTotal, lineKey } from "@/lib/store/cart-store";
 import { createOrder } from "@/app/(storefront)/checkout/actions";
 import type { ShippingInfo } from "@/lib/validations/checkout";
 
@@ -51,7 +51,11 @@ export function CheckoutForm({ initialEmail }: { initialEmail?: string }) {
     setError(null);
 
     const result = await createOrder({
-      items: items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+      items: items.map((item) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        ...(item.variant ? { variant: { finish: item.variant.finish, modelId: item.variant.modelId } } : {}),
+      })),
       shippingInfo: shipping,
       email,
     });
@@ -145,9 +149,10 @@ export function CheckoutForm({ initialEmail }: { initialEmail?: string }) {
         <h2 className="font-display text-lg font-bold text-zinc-900">Tu pedido</h2>
         <div className="flex flex-col gap-3">
           {items.map((item) => (
-            <div key={item.productId} className="flex items-center justify-between gap-3 text-sm">
+            <div key={lineKey(item)} className="flex items-center justify-between gap-3 text-sm">
               <span className="text-zinc-600">
                 {item.name}
+                {item.variant ? ` (${item.variant.label})` : ""}
                 {item.quantity > 1 ? ` × ${item.quantity}` : ""}
               </span>
               <span className="shrink-0 font-medium text-zinc-900">

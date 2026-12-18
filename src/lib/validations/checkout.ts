@@ -20,6 +20,14 @@ export type ShippingInfo = z.infer<typeof shippingInfoSchema>;
 export const checkoutItemSchema = z.object({
   productId: z.string().min(1),
   quantity: z.number().int().positive(),
+  // Solo fundas de Mood Case: tipo + modelo elegidos. Se valida server-side
+  // contra la base (createOrder); los demás productos no lo mandan.
+  variant: z
+    .object({
+      finish: z.enum(["MATE", "BRILLOSA"]),
+      modelId: z.string().min(1),
+    })
+    .optional(),
 });
 
 export const checkoutSchema = z.object({

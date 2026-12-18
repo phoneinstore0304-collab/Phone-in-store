@@ -1,8 +1,18 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+// Variante elegida de una funda de Mood Case: el mismo diseño con distinto
+// tipo/modelo son líneas distintas del carrito. Los demás productos no lo usan.
+export type CartVariant = {
+  finish: "MATE" | "BRILLOSA";
+  modelId: string;
+  // Texto para mostrar, ej: "Brillosa · iPhone 16".
+  label: string;
+};
+
 export type CartItem = {
   productId: string;
+  variant?: CartVariant;
   slug: string;
   name: string;
   price: number;
@@ -13,11 +23,20 @@ export type CartItem = {
   quantity: number;
 };
 
+// Identifica una línea del carrito. Para los productos de siempre es el
+// productId (sin cambios); para fundas suma tipo + modelo.
+export function lineKey(item: { productId: string; variant?: CartVariant }) {
+  return item.variant
+    ? `${item.productId}|${item.variant.finish}|${item.variant.modelId}`
+    : item.productId;
+}
+
 type CartState = {
   items: CartItem[];
   addItem: (item: Omit<CartItem, "quantity">) => void;
-  removeItem: (productId: string) => void;
-  setQuantity: (productId: string, quantity: number) => void;
+  // `key` es lineKey(item) (== productId para los productos sin variante).
+  removeItem: (key: string) => void;
+  setQuantity: (key: string, quantity: number) => void;
   clear: () => void;
   // Estado del carrito lateral (drawer, ver CartDrawer). Vive acá mismo por
   // simplicidad, pero no se persiste (partialize abajo) — no tendría
@@ -33,12 +52,13 @@ export const useCartStore = create<CartState>()(
       items: [],
       addItem: (item) => {
         const items = get().items;
-        const existing = items.find((i) => i.productId === item.productId);
+        const key = lineKey(item);
+        const existing = items.find((i) => lineKey(i) === key);
 
         if (existing) {
           set({
             items: items.map((i) =>
-              i.productId === item.productId
+              lineKey(i) === key
                 ? { ...i, quantity: Math.min(i.quantity + 1, i.maxQuantity) }
                 : i,
             ),
@@ -48,12 +68,12 @@ export const useCartStore = create<CartState>()(
 
         set({ items: [...items, { ...item, quantity: 1 }] });
       },
-      removeItem: (productId) =>
-        set({ items: get().items.filter((i) => i.productId !== productId) }),
-      setQuantity: (productId, quantity) =>
+      removeItem: (key) =>
+        set({ items: get().items.filter((i) => lineKey(i) !== key) }),
+      setQuantity: (key, quantity) =>
         set({
           items: get().items.map((i) =>
-            i.productId === productId
+            lineKey(i) === key
               ? { ...i, quantity: Math.max(1, Math.min(quantity, i.maxQuantity)) }
               : i,
           ),

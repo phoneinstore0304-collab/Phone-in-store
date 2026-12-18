@@ -1,0 +1,204 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { FundaCard } from "@/components/fundas/funda-card";
+import { FundaImage } from "@/components/fundas/funda-image";
+import { fundasConfig } from "@/config/fundas";
+import { getFundaModels, getFundasCatalog } from "@/lib/queries/fundas";
+import { getSiteUrl } from "@/lib/site-url";
+
+const base = fundasConfig.basePath;
+
+// Siempre dinámica: muestra fundas y stock reales de la base. Sin esto Next
+// la prerenderiza en el build y no se enteraría de fundas nuevas ni de
+// cambios de stock hasta el próximo deploy.
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: { absolute: `${fundasConfig.brand} — ${fundasConfig.slogan}` },
+  description: fundasConfig.description,
+  alternates: { canonical: base },
+  openGraph: {
+    title: `${fundasConfig.brand} — fundas para iPhone`,
+    description: fundasConfig.description,
+    url: base,
+    images: ["/fundas/hero.jpg"],
+  },
+};
+
+// Ilustraciones decorativas de los círculos de modelos y de los banners
+// (son arte de la marca, no productos). Colores en orden de la paleta.
+const modelStyles = [
+  { bg: "var(--mood-amarillo)", art: "lunares-chocolate" },
+  { bg: "var(--mood-lila)", art: "tartan-amarillo" },
+  { bg: "var(--mood-celeste)", art: "carita" },
+  { bg: "var(--mood-amarillo)", art: "corazones" },
+  { bg: "var(--mood-lila)", art: "flores" },
+];
+
+const marqueeItems = ["mood case ☺", "fundas para tu iPhone", "mood case ☺", "elegí tu mood"];
+
+export default async function FundasHomePage() {
+  const [{ fundas, isDemo }, models] = await Promise.all([getFundasCatalog(), getFundaModels()]);
+  const featured = fundas.slice(0, 8);
+
+  // Datos estructurados de la marca (schema.org) para buscadores.
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Store",
+    name: fundasConfig.brand,
+    description: fundasConfig.description,
+    url: `${getSiteUrl()}${base}`,
+    logo: `${getSiteUrl()}/fundas/logo.png`,
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+
+      {/* ---------- Hero ---------- */}
+      <section className="mood-hero" aria-labelledby="hero-titulo">
+        <div className="mood-hero-txt">
+          <h1 id="hero-titulo">
+            Las fundas que <em>buscabas</em> en un <span>solo lugar</span>
+          </h1>
+          <p>Diseños para todos los moods. Elegí tu iPhone y encontrá tu funda.</p>
+          <Link href={`${base}/catalogo`} className="mood-btn">
+            Ver las fundas
+          </Link>
+        </div>
+        <div className="mood-hero-art">
+          <Image
+            src="/fundas/hero.jpg"
+            alt="Seis fundas para iPhone con estampados de lunares, rayas, tartán y flores sobre un fondo amarillo"
+            fill
+            priority
+            sizes="(min-width: 900px) 50vw, 100vw"
+          />
+        </div>
+      </section>
+
+      {/* ---------- Cinta ---------- */}
+      <div className="mood-strip" aria-hidden>
+        <div className="mood-strip-track">
+          {[...marqueeItems, ...marqueeItems, ...marqueeItems, ...marqueeItems].map((text, i) => (
+            <b key={i}>{text}</b>
+          ))}
+        </div>
+      </div>
+
+      <div className="mood-wrap">
+        {/* ---------- Por modelo ---------- */}
+        <section id="modelos" aria-labelledby="modelos-titulo">
+          <div className="mood-sechead">
+            <h2 id="modelos-titulo">Elegí por modelo</h2>
+            <Link href={`${base}/catalogo`}>Ver todas</Link>
+          </div>
+          <div className="mood-models">
+            {models.map((model, i) => {
+              const style = modelStyles[i % modelStyles.length];
+              return (
+                <Link
+                  key={model.slug}
+                  href={`${base}/catalogo?modelo=${model.slug}`}
+                  className="mood-model mood-rise"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  <div className="mood-model-c" style={{ background: style.bg }}>
+                    <Image
+                      src={`/fundas/cases/${style.art}.svg`}
+                      alt=""
+                      width={150}
+                      height={300}
+                      unoptimized
+                    />
+                  </div>
+                  {model.label}
+                </Link>
+              );
+            })}
+            <Link href={`${base}/catalogo`} className="mood-model mood-rise" style={{ "--i": 5 } as React.CSSProperties}>
+              <div className="mood-model-c" style={{ background: "var(--mood-celeste)" }}>
+                <Image src="/fundas/cases/aura.svg" alt="" width={150} height={300} unoptimized />
+              </div>
+              Todas
+            </Link>
+          </div>
+        </section>
+
+        {/* ---------- Más elegidas ---------- */}
+        <section aria-labelledby="elegidas-titulo">
+          <div className="mood-sechead">
+            <h2 id="elegidas-titulo">Las más elegidas</h2>
+            <Link href={`${base}/catalogo`}>Ver todas</Link>
+          </div>
+          <div className="mood-grid">
+            {featured.map((funda, i) => (
+              <FundaCard key={funda.id} funda={funda} index={i} />
+            ))}
+          </div>
+          {isDemo && (
+            <p className="mood-notice" style={{ marginTop: 20 }}>
+              Estas fundas son de ejemplo. Cuando se carguen las fundas reales en la
+              categoría «Fundas» del panel de administración, aparecen acá solas.
+            </p>
+          )}
+        </section>
+
+        {/* ---------- Banners ---------- */}
+        <section className="mood-collage" aria-label="Colecciones destacadas">
+          <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-amarillo)" }}>
+            <div className="mood-bn-art">
+              <FundaImage src="/fundas/cases/sonrisa-b.svg" alt="" sizes="200px" />
+            </div>
+            <h3>Nuevos<br />diseños</h3>
+            <p>Lo último que llegó a Mood Case.</p>
+            <span className="mood-pill">Descubrir</span>
+          </Link>
+          <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-lila)", "--i": 1 } as React.CSSProperties}>
+            <div className="mood-bn-art">
+              <FundaImage src="/fundas/cases/flores-b.svg" alt="" sizes="200px" />
+            </div>
+            <h3>Flores<br />&amp; color</h3>
+            <p>Estampas que te levantan el día.</p>
+            <span className="mood-pill">Ver colección</span>
+          </Link>
+          <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-celeste)", "--i": 2 } as React.CSSProperties}>
+            <div className="mood-bn-art">
+              <FundaImage src="/fundas/cases/lunares-chocolate.svg" alt="" sizes="200px" />
+            </div>
+            <h3>Lunares<br />&amp; rayas</h3>
+            <p>Clásicos que nunca fallan.</p>
+            <span className="mood-pill">Ver colección</span>
+          </Link>
+        </section>
+
+        <section className="mood-wide mood-rise" aria-labelledby="wide-titulo">
+          <div className="mood-wide-t">
+            <h2 id="wide-titulo">Tu iPhone,<br />tu mood ☺</h2>
+            <p>Diseños que no encontrás en otro lado, todos en un solo lugar.</p>
+            <Link href={`${base}/catalogo`} className="mood-btn">
+              Ver todas las fundas
+            </Link>
+          </div>
+          <div className="mood-wide-i" aria-hidden>
+            <div><FundaImage src="/fundas/cases/corazones.svg" alt="" sizes="200px" /></div>
+            <div><FundaImage src="/fundas/cases/carita.svg" alt="" sizes="200px" /></div>
+            <div><FundaImage src="/fundas/cases/tartan-amarillo.svg" alt="" sizes="200px" /></div>
+          </div>
+        </section>
+
+        {/* ---------- Beneficios (solo lo que el checkout realmente ofrece) ---------- */}
+        <section className="mood-trust" aria-label="Beneficios">
+          <div className="mood-rise"><b aria-hidden>📍</b>Retiro en el local</div>
+          <div className="mood-rise" style={{ "--i": 1 } as React.CSSProperties}><b aria-hidden>💳</b>3 cuotas sin interés</div>
+          <div className="mood-rise" style={{ "--i": 2 } as React.CSSProperties}><b aria-hidden>🔒</b>Pagás con Mercado Pago</div>
+          <div className="mood-rise" style={{ "--i": 3 } as React.CSSProperties}><b aria-hidden>↩️</b>Botón de arrepentimiento</div>
+        </section>
+      </div>
+    </>
+  );
+}

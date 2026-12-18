@@ -80,14 +80,22 @@ function UploadThumb({ entry, onRemove }: { entry: UploadEntry; onRemove: () => 
 // por el servidor: Vercel corta cualquier request de más de 4.5MB, y una
 // foto de celular pasa eso fácil — ver storage.ts). Mientras sube se ve un
 // spinner; el botón "Guardar" queda deshabilitado hasta que termine.
-function ImagePicker({
+export function ImagePicker({
   existingImages,
   folder,
   onUploadingChange,
+  keepName = "keepImages",
+  newName = "newImages",
+  inputId = "images",
 }: {
   existingImages: string[];
   folder: "products" | "promotions";
   onUploadingChange?: (uploading: boolean) => void;
+  // Nombres de los campos del formulario (los diseños de Mood Case usan dos
+  // selectores de fotos: brillosa y mate).
+  keepName?: string;
+  newName?: string;
+  inputId?: string;
 }) {
   const [keptImages, setKeptImages] = useState(existingImages);
   const [uploads, setUploads] = useState<UploadEntry[]>([]);
@@ -129,12 +137,12 @@ function ImagePicker({
   return (
     <div className="flex flex-col gap-2">
       {keptImages.map((src) => (
-        <input key={src} type="hidden" name="keepImages" value={src} />
+        <input key={src} type="hidden" name={keepName} value={src} />
       ))}
       {uploads
         .filter((entry) => entry.status === "done" && entry.url)
         .map((entry) => (
-          <input key={entry.id} type="hidden" name="newImages" value={entry.url} />
+          <input key={entry.id} type="hidden" name={newName} value={entry.url} />
         ))}
 
       <div className="flex flex-wrap gap-2">
@@ -164,7 +172,7 @@ function ImagePicker({
 
       <input
         ref={inputRef}
-        id="images"
+        id={inputId}
         type="file"
         multiple
         accept="image/jpeg,image/png,image/webp"

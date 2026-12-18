@@ -4,11 +4,13 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser, getOrCreateGuestUser } from "@/lib/auth";
 import { checkoutSchema, type ShippingInfo } from "@/lib/validations/checkout";
 import { createCheckoutPreference } from "@/lib/payments/mercadopago";
+import { fundasConfig } from "@/config/fundas";
+import { createPendingOrderLines, validateAvailability, type StockLine } from "@/lib/fundas/stock";
 
 export type CreateOrderResult = { error: string } | { url: string };
 
 type CheckoutInput = {
-  items: { productId: string; quantity: number }[];
+  items: { productId: string; quantity: number; variant?: { finish: "MATE" | "BRILLOSA"; modelId: string } }[];
   shippingInfo: ShippingInfo;
   email?: string;
 };
@@ -41,12 +43,45 @@ export async function createOrder(input: CheckoutInput): Promise<CreateOrderResu
     where: { id: { in: items.map((i) => i.productId) } },
   });
 
+  // Mood Case: los diseños de fundas tienen un producto "espejo" (para que el
+  // carrito y los pedidos compartidos funcionen). Su precio sale de la config
+  // y su stock de las tablas mc_* — NO de Product.quantity.
+  const designs = await prisma.moodCaseDesign.findMany({
+    where: { productId: { in: items.map((i) => i.productId) } },
+  });
+  const activeModels = await prisma.moodCaseModel.findMany({ where: { active: true } });
+  const moodLines: StockLine[] = [];
+
   // El precio y el stock SIEMPRE se toman de acá, nunca de lo que mandó el
   // navegador — el carrito del cliente solo aporta productId + cantidad.
   const orderLines: { productId: string; name: string; price: number; quantity: number; isUsed: boolean }[] = [];
   for (const item of items) {
     const product = products.find((p) => p.id === item.productId);
     if (!product) return { error: "Uno de los productos ya no existe." };
+
+    const design = designs.find((d) => d.productId === product.id);
+    if (design) {
+      if (!design.active) return { error: `"${design.name}" ya no está disponible.` };
+      if (!item.variant) return { error: `Elegí el tipo y el modelo de "${design.name}".` };
+      const model = activeModels.find((m) => m.id === item.variant!.modelId);
+      if (!model) return { error: "El modelo elegido ya no está disponible." };
+
+      moodLines.push({
+        designId: design.id,
+        finish: item.variant.finish,
+        modelId: model.id,
+        quantity: item.quantity,
+        unitPrice: fundasConfig.price,
+      });
+      orderLines.push({
+        productId: product.id,
+        name: `${design.name} (${item.variant.finish === "MATE" ? "Mate" : "Brillosa"} · ${model.name})`,
+        price: fundasConfig.price,
+        quantity: item.quantity,
+        isUsed: false,
+      });
+      continue;
+    }
 
     if (product.isUsed) {
       if (product.status !== "AVAILABLE") {
@@ -68,6 +103,13 @@ export async function createOrder(input: CheckoutInput): Promise<CreateOrderResu
     });
   }
 
+  // Stock de fundas: se valida sumando todas las líneas que comparten
+  // (tipo, modelo). El descuento real es atómico y ocurre al aprobarse el pago.
+  if (moodLines.length > 0) {
+    const stockError = await validateAvailability(moodLines);
+    if (stockError) return { error: stockError };
+  }
+
   const total = orderLines.reduce((sum, line) => sum + line.price * line.quantity, 0);
 
   const order = await prisma.$transaction(async (tx) => {
@@ -87,6 +129,11 @@ export async function createOrder(input: CheckoutInput): Promise<CreateOrderResu
         },
       },
     });
+
+    // Mood Case: guarda tipo + modelo de cada funda (NO descuenta todavía).
+    if (moodLines.length > 0) {
+      await createPendingOrderLines(tx, created.id, moodLines);
+    }
 
     // Reserva las unidades únicas (usados) para que nadie más las compre
     // mientras este pago está en curso. Los sellados no se tocan acá —

@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { CartItemRow } from "@/components/cart/cart-item-row";
 import { formatPrice } from "@/lib/format";
-import { useCartStore, cartTotal } from "@/lib/store/cart-store";
+import { useCartStore, cartTotal, lineKey } from "@/lib/store/cart-store";
 
 // Panel lateral (como en el mockup) en vez de navegar a /carrito. La
 // página /carrito se deja igual, para quien entre por URL directa —
@@ -43,7 +43,7 @@ export function CartDrawer() {
           ) : (
             <div className="flex flex-col divide-y divide-border">
               {items.map((item) => (
-                <CartItemRow key={item.productId} item={item} />
+                <CartItemRow key={lineKey(item)} item={item} />
               ))}
             </div>
           )}

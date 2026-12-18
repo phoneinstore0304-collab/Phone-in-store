@@ -1,7 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { fundasConfig } from "@/config/fundas";
 
 export function getCategories() {
-  return prisma.category.findMany({ orderBy: { order: "asc" } });
+  // La categoría interna de Mood Case (productos "espejo") no se muestra acá.
+  return prisma.category.findMany({
+    where: { slug: { not: fundasConfig.categorySlug } },
+    orderBy: { order: "asc" },
+  });
 }
 
 export function getCategoryBySlug(slug: string) {
@@ -10,7 +15,7 @@ export function getCategoryBySlug(slug: string) {
 
 export function getFeaturedProductsByCategory(categoryId: string, take = 4) {
   return prisma.product.findMany({
-    where: { categoryId, status: "AVAILABLE" },
+    where: { categoryId, status: "AVAILABLE", moodCaseDesign: null },
     orderBy: { createdAt: "desc" },
     take,
   });
@@ -29,6 +34,7 @@ export function getProductsByCategory(
   return prisma.product.findMany({
     where: {
       categoryId,
+      moodCaseDesign: null,
       ...(filters.minPrice !== undefined || filters.maxPrice !== undefined
         ? {
             price: {
@@ -44,8 +50,9 @@ export function getProductsByCategory(
 }
 
 export function getProductBySlug(slug: string) {
-  return prisma.product.findUnique({
-    where: { slug },
+  // Los productos espejo de Mood Case se compran desde /fundas, no desde acá.
+  return prisma.product.findFirst({
+    where: { slug, moodCaseDesign: null },
     include: { category: true },
   });
 }

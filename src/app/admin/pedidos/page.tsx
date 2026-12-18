@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { formatPrice } from "@/lib/format";
+import { finishLabel } from "@/lib/fundas/types";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { cleanupStalePendingOrders, updateFulfillmentStatus, deleteOrder } from "./actions";
 
@@ -19,7 +20,7 @@ export default async function AdminOrdersPage() {
     prisma.order.findMany({
       where: { status: "paid" },
       orderBy: { createdAt: "desc" },
-      include: { user: true, items: true },
+      include: { user: true, items: true, moodCaseLines: { include: { design: true, model: true } } },
     }),
     prisma.order.count({ where: { status: "pending" } }),
     prisma.order.count({ where: { status: "cancelled" } }),
@@ -74,6 +75,28 @@ export default async function AdminOrdersPage() {
                       <span className="text-xs text-zinc-400">
                         {order.createdAt.toLocaleDateString("es-AR")}
                       </span>
+
+                      {/* Mood Case: qué funda hay que preparar (diseño + tipo + modelo). */}
+                      {order.moodCaseLines.map((line) => (
+                        <div key={line.id} className="flex flex-col gap-1 rounded-md bg-zinc-50 p-2 text-xs">
+                          <span className="font-medium text-zinc-800">
+                            {line.quantity} × {line.design.name}
+                          </span>
+                          <span className="text-zinc-500">
+                            {finishLabel[line.finish]} · {line.model.name}
+                          </span>
+                          {line.fromReady > 0 && (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">
+                              ♻ Usar funda YA HECHA ({line.fromReady})
+                            </span>
+                          )}
+                          {line.stockShortage && (
+                            <span className="rounded bg-red-100 px-1.5 py-0.5 font-semibold text-red-700">
+                              ⛔ Pagado sin stock: resolver
+                            </span>
+                          )}
+                        </div>
+                      ))}
 
                       <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-2">
                         {column.prev ? (

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   if (query.length === 0) return NextResponse.json({ products: [] });
 
   const products = await prisma.product.findMany({
-    where: { name: { contains: query, mode: "insensitive" } },
+    where: { name: { contains: query, mode: "insensitive" }, moodCaseDesign: null },
     select: { id: true, name: true, slug: true, price: true, images: true },
     orderBy: { name: "asc" },
     take: 8,

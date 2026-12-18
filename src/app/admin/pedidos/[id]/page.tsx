@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { formatPrice } from "@/lib/format";
 import type { ShippingInfo } from "@/lib/validations/checkout";
+import { finishLabel } from "@/lib/fundas/types";
+import { buildDisplayItems } from "@/lib/fundas/orders";
+import { cancelMoodOrder } from "@/app/admin/fundas/actions";
 import { updateFulfillmentStatus, deleteOrder } from "../actions";
 
 const statusLabel: Record<string, { label: string; variant: "secondary" | "default" | "outline" }> = {
@@ -36,7 +39,11 @@ export default async function AdminOrderDetailPage({
   const { id } = await params;
   const order = await prisma.order.findUnique({
     where: { id },
-    include: { user: true, items: { include: { product: true } } },
+    include: {
+      user: true,
+      items: { include: { product: { include: { moodCaseDesign: true } } } },
+      moodCaseLines: { include: { design: true, model: true } },
+    },
   });
   if (!order) notFound();
 
@@ -45,6 +52,10 @@ export default async function AdminOrderDetailPage({
   // shippingInfoSchema) — se castea en vez de validar con Zod de nuevo
   // porque esto ya se guardó validado en el momento de la compra.
   const shipping = order.shippingInfo as ShippingInfo | null;
+  // Las fundas se muestran con tipo y modelo (ver lib/fundas/orders.ts).
+  const displayItems = buildDisplayItems(order.items, order.moodCaseLines);
+  const canCancelMood =
+    order.status === "paid" && order.fulfillmentStatus === "pending" && order.moodCaseLines.length > 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,23 +80,72 @@ export default async function AdminOrderDetailPage({
         </div>
 
         <div className="flex flex-col gap-3 border-t border-zinc-100 pt-5">
-          {order.items.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-3 text-sm">
+          {displayItems.map((item, index) => (
+            <div key={index} className="flex items-center justify-between gap-3 text-sm">
               <span className="text-zinc-600">
-                {item.product.name}
+                {item.name}
                 {item.quantity > 1 ? ` × ${item.quantity}` : ""}
               </span>
               <span className="shrink-0 font-medium text-zinc-900">
-                {formatPrice(Number(item.price) * item.quantity)}
+                {formatPrice(item.price * item.quantity)}
               </span>
             </div>
           ))}
+          {order.moodCaseLines.some((l) => l.fromReady > 0) && (
+            <p className="rounded-lg bg-amber-100 px-3 py-2 text-sm font-semibold text-amber-800">
+              ♻ Hay fundas YA HECHAS de este diseño: usalas en vez de sublimar una nueva.
+            </p>
+          )}
+          {order.moodCaseLines.some((l) => l.stockShortage) && (
+            <p role="alert" className="rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-700">
+              ⛔ Este pedido se pagó pero no había stock de alguna funda. Coordiná con el cliente o
+              cancelalo y reembolsalo.
+            </p>
+          )}
           <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-base font-bold">
             <span>Total</span>
             <span>{formatPrice(order.total.toString())}</span>
           </div>
         </div>
       </div>
+
+      {canCancelMood && (
+        <form
+          action={cancelMoodOrder.bind(null, order.id)}
+          className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-5"
+        >
+          <h2 className="font-semibold text-zinc-900">Cancelar pedido de fundas</h2>
+          <p className="text-xs text-zinc-500">
+            Solo se puede mientras no se haya enviado/entregado. Elegí qué pasa con cada funda; el
+            reembolso hay que hacerlo a mano desde Mercado Pago.
+          </p>
+          {order.moodCaseLines.filter((l) => !l.stockShortage).map((line) => (
+            <label key={line.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>
+                {line.quantity} × {line.design.name} ({finishLabel[line.finish]} · {line.model.name})
+              </span>
+              <select
+                name={`mode-${line.id}`}
+                defaultValue="LISAS"
+                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+              >
+                <option value="LISAS">Todavía no se sublimó → vuelve a lisas</option>
+                <option value="EXCEPCION">Ya se sublimó → queda como funda ya hecha</option>
+              </select>
+            </label>
+          ))}
+          <div>
+            <Button
+              type="submit"
+              size="sm"
+              variant="outline"
+              className="text-red-600"
+            >
+              Cancelar pedido y devolver stock
+            </Button>
+          </div>
+        </form>
+      )}
 
       {order.status === "paid" && (
         <form

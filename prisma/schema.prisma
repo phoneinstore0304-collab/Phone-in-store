@@ -70,6 +70,8 @@ model Product {
   createdAt   DateTime      @default(now())
   events      ProductEvent[]
   orderItems  OrderItem[]
+  // Mood Case: si este producto es el "espejo" de un diseño de funda (ver MoodCaseDesign).
+  moodCaseDesign MoodCaseDesign?
   // Variantes de color: productos separados (cada uno con su propia card en
   // el catálogo) que comparten este mismo id arbitrario. `color` es el
   // nombre (ej: "Negro"), `colorHex` es el valor real para pintar el
@@ -101,6 +103,8 @@ model Order {
   userId       String
   user         User        @relation(fields: [userId], references: [id])
   items        OrderItem[]
+  // Mood Case: tipo + modelo de cada funda del pedido (ver MoodCaseOrderLine).
+  moodCaseLines MoodCaseOrderLine[]
   total        Decimal
   status       String // pending / paid / cancelled
   // Solo tiene sentido cuando status = "paid" — ver /admin/pedidos (tablero
@@ -256,4 +260,141 @@ model AdminAuditLog {
   targetType String
   targetId   String
   createdAt  DateTime @default(now())
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// MOOD CASE (subpágina /fundas) — stock de fundas sublimadas.
+//
+// Tablas SEPARADAS de las de la otra tienda (prefijo mc_ vía @@map) y sin
+// relaciones con User / Product / Order: no se toca nada de lo existente.
+// Ver docs/fundas/BACKEND-stock-de-fundas.md para el porqué.
+//
+// Idea central: el DISEÑO es infinito; lo finito es la funda lisa, que se
+// identifica por (tipo mate/brillosa, modelo de iPhone) y su stock se
+// comparte entre todos los diseños.
+// ─────────────────────────────────────────────────────────────────────────
+
+enum MoodCaseFinish {
+  MATE
+  BRILLOSA
+
+  @@map("mc_finish")
+}
+
+// Modelos de iPhone. Tabla editable: salen modelos nuevos todos los años.
+model MoodCaseModel {
+  id         String               @id @default(cuid())
+  name       String // "iPhone 17 Pro Max"
+  slug       String               @unique // "17-pro-max" (va en la URL)
+  order      Int                  @default(0)
+  active     Boolean              @default(true)
+  stocks     MoodCaseStock[]
+  ready      MoodCaseReadyStock[]
+  orderLines MoodCaseOrderLine[]
+
+  @@map("mc_model")
+}
+
+// Stock de la funda LISA: una fila por (tipo, modelo), compartida por todos
+// los diseños. CHECK (quantity >= 0) en la base: nunca queda negativo.
+model MoodCaseStock {
+  id        String                  @id @default(cuid())
+  finish    MoodCaseFinish
+  modelId   String
+  model     MoodCaseModel           @relation(fields: [modelId], references: [id])
+  quantity  Int                     @default(0)
+  updatedAt DateTime                @updatedAt
+  movements MoodCaseStockMovement[]
+
+  @@unique([finish, modelId])
+  @@map("mc_stock")
+}
+
+// Historial de TODO cambio de stock lisas (auditable, permite corregir).
+// delta > 0 entra, delta < 0 sale. reason: PURCHASE (compra de lote),
+// SALE (venta), CANCEL_RESTOCK (cancelación, vuelve a lisas), ADJUSTMENT
+// (corrección / funda fallada).
+model MoodCaseStockMovement {
+  id        String        @id @default(cuid())
+  stockId   String
+  stock     MoodCaseStock @relation(fields: [stockId], references: [id])
+  delta     Int
+  reason    String
+  orderId   String? // sin FK: el pedido vive en otra tabla
+  note      String?
+  createdBy String? // id/email del admin que lo cargó
+  createdAt DateTime      @default(now())
+
+  @@index([stockId, createdAt])
+  @@map("mc_stock_movement")
+}
+
+// Diseños (infinitos, nunca se agotan). Un diseño se puede ocultar sin
+// borrarlo (active = false). Cada diseño tiene foto brillosa y foto mate.
+// El precio es único para todas las sublimadas: ver fundasConfig.price.
+model MoodCaseDesign {
+  id             String               @id @default(cuid())
+  slug           String               @unique
+  name           String
+  description    String               @default("")
+  imagesBrillosa String[]
+  imagesMate     String[]
+  active         Boolean              @default(true)
+  // Producto "espejo" en la tabla Product: es lo que el carrito y el checkout
+  // compartidos entienden (OrderItem.productId apunta a él). Se crea junto con
+  // el diseño; su price/quantity NO mandan (el precio sale de fundasConfig y el
+  // stock de mc_stock).
+  productId      String?              @unique
+  product        Product?             @relation(fields: [productId], references: [id])
+  createdAt      DateTime             @default(now())
+  ready          MoodCaseReadyStock[]
+  orderLines     MoodCaseOrderLine[]
+
+  @@map("mc_design")
+}
+
+// EXCEPCIÓN: fundas que YA tienen el diseño aplicado (un pedido pagado que
+// se canceló después de sublimar). No vuelven a las lisas: cuentan solo para
+// ese (diseño, tipo, modelo). Normalmente es 0. Se vende primero esto.
+model MoodCaseReadyStock {
+  id       String         @id @default(cuid())
+  designId String
+  design   MoodCaseDesign @relation(fields: [designId], references: [id])
+  finish   MoodCaseFinish
+  modelId  String
+  model    MoodCaseModel  @relation(fields: [modelId], references: [id])
+  quantity Int            @default(0)
+
+  @@unique([designId, finish, modelId])
+  @@map("mc_ready_stock")
+}
+
+// Qué (diseño, tipo, modelo) pidió cada pedido y de dónde salió el stock
+// (fromReady = ya hecha, fromBlank = lisa). Sin FK a Order: no se toca esa
+// tabla. Con esto se puede avisar "usar funda ya hecha" y revertir bien.
+model MoodCaseOrderLine {
+  id        String         @id @default(cuid())
+  orderId   String
+  // Al borrar un pedido (ej: limpieza de pendientes) se borran sus líneas.
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  designId  String
+  design    MoodCaseDesign @relation(fields: [designId], references: [id])
+  finish    MoodCaseFinish
+  modelId   String
+  model     MoodCaseModel  @relation(fields: [modelId], references: [id])
+  quantity  Int
+  fromReady Int            @default(0)
+  fromBlank Int            @default(0)
+  unitPrice Decimal
+  // Se completa cuando el pago se aprueba y se descuenta el stock (la línea se
+  // crea al iniciar el checkout, SIN descontar nada todavía).
+  consumedAt DateTime?
+  // true = el pago se aprobó pero no había stock: hay que resolverlo a mano.
+  stockShortage Boolean    @default(false)
+  // Se completa al cancelar el pedido: evita devolver el stock dos veces.
+  releasedAt DateTime?
+  createdAt DateTime       @default(now())
+
+  @@index([orderId])
+  @@map("mc_order_line")
 }

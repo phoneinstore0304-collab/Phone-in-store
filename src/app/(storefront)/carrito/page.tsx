@@ -4,7 +4,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { CartItemRow } from "@/components/cart/cart-item-row";
 import { formatPrice } from "@/lib/format";
-import { useCartStore, cartTotal } from "@/lib/store/cart-store";
+import { useCartStore, cartTotal, lineKey } from "@/lib/store/cart-store";
 
 export default function CartPage() {
   const items = useCartStore((state) => state.items);
@@ -28,7 +28,7 @@ export default function CartPage() {
 
       <div className="flex flex-col divide-y divide-zinc-200">
         {items.map((item) => (
-          <CartItemRow key={item.productId} item={item} />
+          <CartItemRow key={lineKey(item)} item={item} />
         ))}
       </div>
 

@@ -8,6 +8,7 @@ import { deleteProduct } from "./actions";
 
 export default async function AdminProductsPage() {
   const products = await prisma.product.findMany({
+    where: { moodCaseDesign: null }, // los espejo de Mood Case se gestionan en /admin/fundas
     include: { category: true },
     orderBy: { createdAt: "desc" },
   });

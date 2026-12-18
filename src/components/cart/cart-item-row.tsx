@@ -4,7 +4,7 @@ import Link from "next/link";
 import { X } from "lucide-react";
 import { ProductImage } from "@/components/product/product-image";
 import { formatPrice } from "@/lib/format";
-import { useCartStore, type CartItem } from "@/lib/store/cart-store";
+import { lineKey, useCartStore, type CartItem } from "@/lib/store/cart-store";
 
 export function CartItemRow({ item }: { item: CartItem }) {
   const removeItem = useCartStore((state) => state.removeItem);
@@ -19,19 +19,20 @@ export function CartItemRow({ item }: { item: CartItem }) {
 
       <div className="flex flex-1 flex-col gap-1">
         <Link
-          href={`/producto/${item.slug}`}
+          href={item.variant ? `/fundas/${item.slug}` : `/producto/${item.slug}`}
           onClick={closeCart}
           className="font-medium hover:underline"
         >
           {item.name}
         </Link>
+        {item.variant && <p className="text-sm text-zinc-500">{item.variant.label}</p>}
         <p className="text-sm text-zinc-500">{formatPrice(item.price)}</p>
       </div>
 
       {item.maxQuantity > 1 ? (
         <select
           value={item.quantity}
-          onChange={(e) => setQuantity(item.productId, Number(e.target.value))}
+          onChange={(e) => setQuantity(lineKey(item), Number(e.target.value))}
           className="h-8 rounded-lg border border-zinc-300 px-2 text-sm"
         >
           {Array.from({ length: item.maxQuantity }, (_, i) => i + 1).map((q) => (
@@ -50,7 +51,7 @@ export function CartItemRow({ item }: { item: CartItem }) {
 
       <button
         type="button"
-        onClick={() => removeItem(item.productId)}
+        onClick={() => removeItem(lineKey(item))}
         aria-label="Quitar del carrito"
         className="text-zinc-400 hover:text-red-500"
       >

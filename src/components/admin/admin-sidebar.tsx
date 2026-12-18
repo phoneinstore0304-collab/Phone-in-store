@@ -3,11 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Package, Tag, Megaphone, Users, Store, Repeat, Receipt, Undo2 } from "lucide-react";
+import { Package, Tag, Megaphone, Users, Store, Repeat, Receipt, Undo2, Smartphone } from "lucide-react";
 
 const links = [
   { href: "/admin/pedidos", label: "Pedidos", icon: Receipt },
   { href: "/admin/productos", label: "Productos", icon: Package },
+  { href: "/admin/fundas", label: "Fundas (Mood Case)", icon: Smartphone },
   { href: "/admin/categorias", label: "Categorías", icon: Tag },
   { href: "/admin/promociones", label: "Promociones", icon: Megaphone },
   { href: "/admin/plan-canje", label: "Plan Canje", icon: Repeat },
