@@ -4,6 +4,9 @@ import { FundaCard } from "@/components/fundas/funda-card";
 import { fundasConfig } from "@/config/fundas";
 import { getFundaModels, getFundasCatalog } from "@/lib/queries/fundas";
 
+// El stock cambia con cada venta y la base no existe en el build: nunca prerenderizar.
+export const dynamic = "force-dynamic";
+
 const base = fundasConfig.basePath;
 
 // Título dinámico según el modelo elegido (?modelo=16).

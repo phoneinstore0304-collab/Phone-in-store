@@ -9,6 +9,9 @@ import { fundasConfig } from "@/config/fundas";
 import { getFundaModels } from "@/lib/queries/fundas";
 import "./fundas.css";
 
+// El stock cambia con cada venta y la base no existe en el build: nunca prerenderizar.
+export const dynamic = "force-dynamic";
+
 // Causten: la tipografía de la marca (archivos .otf que mandó el equipo de
 // diseño). Se aplica solo dentro de `.mood`.
 const causten = localFont({

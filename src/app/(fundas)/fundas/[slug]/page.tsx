@@ -7,6 +7,9 @@ import { fundasConfig } from "@/config/fundas";
 import { getFundaBySlug, getFundaModels, getFundasCatalog } from "@/lib/queries/fundas";
 import { getSiteUrl } from "@/lib/site-url";
 
+// El stock cambia con cada venta y la base no existe en el build: nunca prerenderizar.
+export const dynamic = "force-dynamic";
+
 const base = fundasConfig.basePath;
 
 export async function generateMetadata({
