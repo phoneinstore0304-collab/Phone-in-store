@@ -6,6 +6,7 @@ import { CartLink } from "@/components/cart/cart-link";
 import { MobileMenu } from "@/components/layout/mobile-menu";
 import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
+import { fundasConfig } from "@/config/fundas";
 
 // Antes el nav mostraba las categorías; ahora esas viven más abajo como
 // pills de categoría (ver CategoryPills en la home) y acá quedan los
@@ -22,7 +23,13 @@ const navLinks = [
 export async function SiteHeader() {
   const user = await getCurrentUser();
 
+  // Entrada a la sección de fundas (Mood Case). En compu va dentro del header;
+  // en celular es una franja debajo, para no apretar el logo.
+  const fundasClase =
+    "bg-[#fdc317] font-bold text-[#3b2d28] whitespace-nowrap transition-[filter] duration-200 hover:brightness-95";
+
   return (
+    <>
     <header className="sticky top-0 z-10 flex items-center justify-between gap-6 border-b border-border bg-background/90 px-6 py-4 font-heading backdrop-blur sm:px-10">
       <Logo />
       <nav className="hidden items-center gap-8 text-[13px] font-semibold text-foreground/65 md:flex">
@@ -37,6 +44,9 @@ export async function SiteHeader() {
         ))}
       </nav>
       <div className="flex items-center gap-3.5">
+        <Link href={fundasConfig.basePath} className={`${fundasClase} hidden rounded-full px-4 py-1.5 text-[13px] md:block`}>
+          Fundas ☺
+        </Link>
         <MobileMenu />
         {/* Decorativo por ahora: todavía no hay una búsqueda real armada. */}
         <button type="button" aria-label="Buscar" className="hidden p-1.5 text-foreground sm:flex">
@@ -60,5 +70,9 @@ export async function SiteHeader() {
         </Show>
       </div>
     </header>
+    <Link href={fundasConfig.basePath} className={`${fundasClase} block py-2.5 text-center font-heading text-sm md:hidden`}>
+      Entrá a las fundas ☺
+    </Link>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { Menu, X } from "lucide-react";
 const links = [
   { href: "/", label: "Inicio" },
   { href: "/#catalogo", label: "Catálogo" },
+  { href: "/fundas", label: "Fundas" },
   { href: "/plan-canje", label: "Plan Canje" },
   { href: "/#contacto", label: "Envíos" },
   { href: "/#contacto", label: "Contacto" },
