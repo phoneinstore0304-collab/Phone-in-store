@@ -60,10 +60,17 @@ export type MedidasModelo = {
   camaras: Camaras;
   botones: Botones;
   colores: ColorCelular[];
+  isla?: number; // ancho de la isla dinámica, si es distinta de la habitual
 };
 
 const color = (id: string, nombre: string, hex: string): ColorCelular => ({ id, nombre, hex });
 
+const COLORES_18_PRO = [
+  color("borgona", "Borgoña", "#4d1821"),
+  color("glaciar", "Glaciar", "#e8f2ff"),
+  color("plata", "Plata", "#f7f7f7"),
+  color("negro", "Negro", "#3c3c3c"),
+];
 const COLORES_17_PRO = [
   color("plata", "Plata", "#f5f5f5"),
   color("naranja", "Naranja cósmico", "#f77e2d"),
@@ -121,6 +128,18 @@ const meseta17 = (ancho: number): Camaras => ({
   lidar: c(ancho - 13.82, 34.16, 6.65),
 });
 
+// 18 Pro y Pro Max: misma barra que el 17 Pro, con lentes más grandes y que
+// sobresalen más.
+const meseta18 = (ancho: number): Camaras => ({
+  ...meseta17(ancho),
+  alto: 2.78,
+  vidrio: 4.89,
+  lentes: [c(14.37, 14.37, 16.58), c(14.37, 33.61, 16.58), c(32.49, 23.99, 16.58)],
+  flash: c(ancho - 13.82, 13.82, 6.9),
+  mic: c(ancho - 13.82, 23.99, 1.15),
+  lidar: c(ancho - 13.82, 34.16, 6.9),
+});
+
 // 16 y 17: dos lentes en una píldora vertical, flash afuera.
 const pildora = (flashX: number, vidrio: number, alto: number): Camaras => ({
   tipo: "doble-vertical",
@@ -163,6 +182,21 @@ const BOTONES_17_PRO: Botones = {
 };
 
 const MEDIDAS: Record<string, MedidasModelo> = {
+  // Los botones de los 18 Pro están en el mismo lugar que en los 17 Pro.
+  "18-pro-max": {
+    ancho: 77.98, alto: 163.43, grosor: 8.75, radio: 12.5, material: "aluminio",
+    camaras: meseta18(77.98),
+    botones: { ...BOTONES_17_PRO, control: b(111.82, 17.1) },
+    colores: COLORES_18_PRO,
+    isla: 15.7,
+  },
+  "18-pro": {
+    ancho: 71.85, alto: 150.01, grosor: 8.75, radio: 12, material: "aluminio",
+    camaras: meseta18(71.85),
+    botones: BOTONES_17_PRO,
+    colores: COLORES_18_PRO,
+    isla: 15.7,
+  },
   "17-pro-max": {
     ancho: 77.98, alto: 163.43, grosor: 8.75, radio: 12.5, material: "aluminio",
     camaras: meseta17(77.98),

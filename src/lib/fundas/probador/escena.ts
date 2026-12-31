@@ -242,7 +242,7 @@ function lienzo(w: number, h: number) {
 }
 
 // Pantalla: fondo con los colores de Mood Case, isla dinámica y hora.
-function texturaPantalla(m: { ancho: number; alto: number }) {
+function texturaPantalla(m: { ancho: number; alto: number; isla?: number }) {
   const W = 540;
   const H = Math.round((W * m.alto) / m.ancho);
   const { canvas, ctx } = lienzo(W, H);
@@ -287,7 +287,8 @@ function texturaPantalla(m: { ancho: number; alto: number }) {
 
   ctx.fillStyle = "#050506";
   ctx.beginPath();
-  ctx.roundRect(W / 2 - 75, 44, 150, 42, 21);
+  const isla = m.isla ? (m.isla / m.ancho) * W : 150;
+  ctx.roundRect(W / 2 - isla / 2, 44, isla, 42, 21);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
