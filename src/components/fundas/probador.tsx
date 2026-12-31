@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, Check, RotateCw, Share2 } from "lucide-react";
 import type { EscenaProbador, Vista } from "@/lib/fundas/probador/escena";
-import { COLORES_CELULAR, type ColorCelularId } from "@/lib/fundas/probador/modelos";
+import { medidasDe } from "@/lib/fundas/probador/modelos";
 import { finishLabel, type Finish, type FundaOption } from "@/lib/fundas/types";
 import { formatPrice } from "@/lib/format";
 import "./probador.css";
@@ -70,9 +70,7 @@ export function Probador({
     () => (modelos.find((m) => m.slug === inicial.modelo) ?? modelos[0])?.slug,
   );
   const [finish, setFinish] = useState<Finish>(inicial.tipo === "mate" ? "MATE" : "BRILLOSA");
-  const [colorId, setColorId] = useState<ColorCelularId>(
-    () => COLORES_CELULAR.find((c) => c.id === inicial.celular)?.id ?? "natural",
-  );
+  const [colorElegido, setColorElegido] = useState(inicial.celular);
   const [vista, setVista] = useState<Vista>("tres-cuartos");
   const [girando, setGirando] = useState(false);
   const [conFunda, setConFunda] = useState(true);
@@ -85,7 +83,9 @@ export function Probador({
 
   const diseno = disenos.find((d) => d.slug === disenoSlug) ?? disenos[0];
   const modelo = modelos.find((m) => m.slug === modeloSlug) ?? modelos[0];
-  const color = COLORES_CELULAR.find((c) => c.id === colorId) ?? COLORES_CELULAR[0];
+  // Cada iPhone tiene sus colores: si el elegido no existe en este, va el primero.
+  const colores = medidasDe(modelo?.slug ?? "16").colores;
+  const color = colores.find((c) => c.id === colorElegido) ?? colores[0];
 
   const disponible =
     diseno?.options.find((o) => o.finish === finish && o.modelId === modelo?.id)?.available ?? 0;
@@ -140,9 +140,9 @@ export function Probador({
       diseno: disenoSlug,
       modelo: modeloSlug,
       tipo: finish.toLowerCase(),
-      celular: colorId,
+      celular: color.id,
     });
-  }, [disenoSlug, modeloSlug, finish, colorId, onCambio]);
+  }, [disenoSlug, modeloSlug, finish, color.id, onCambio]);
 
   if (!diseno || !modelo) {
     return <p className="mood-notice">Todavía no hay diseños para probar.</p>;
@@ -307,7 +307,7 @@ export function Probador({
             Color del celular: <span>{color.nombre}</span>
           </p>
           <div className="mood-prob-colores">
-            {COLORES_CELULAR.map((c) => (
+            {colores.map((c) => (
               <button
                 key={c.id}
                 type="button"
@@ -315,7 +315,7 @@ export function Probador({
                 aria-label={c.nombre}
                 title={c.nombre}
                 aria-pressed={c.id === color.id}
-                onClick={() => setColorId(c.id)}
+                onClick={() => setColorElegido(c.id)}
               />
             ))}
           </div>
@@ -347,7 +347,7 @@ export function Probador({
             {aviso}
           </p>
           <p className="mood-prob-nota">
-            Vista ilustrativa: el celular es un modelo genérico y los colores pueden variar un poco.
+            Vista ilustrativa: los colores en tu pantalla pueden variar un poco de los reales.
           </p>
         </div>
       </div>

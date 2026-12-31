@@ -54,5 +54,21 @@
   {
     "slug": "tartan-rojo-picnic",
     "name": "Funda Tartán Rojo Picnic"
+  },
+  {
+    "slug": "flores-azules",
+    "name": "Funda Flores Azules"
+  },
+  {
+    "slug": "lunares-cafe-celeste",
+    "name": "Funda Lunares Café y Celeste"
+  },
+  {
+    "slug": "rayas-fucsia-bordo",
+    "name": "Funda Rayas Fucsia y Bordó"
+  },
+  {
+    "slug": "rayas-bordo-celeste",
+    "name": "Funda Rayas Bordó y Celeste"
   }
 ]
