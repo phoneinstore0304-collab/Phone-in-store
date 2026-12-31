@@ -30,6 +30,7 @@ export function FundaHeader({ models }: { models: FundaModel[] }) {
 
           <nav aria-label="Principal" className="mood-nav">
             <Link href={`${base}/catalogo`}>Todas las fundas</Link>
+            <Link href={`${base}/probador`}>Probador 3D</Link>
             <Link href={`${base}#modelos`}>Por modelo</Link>
             <Link href="/">Phone in Store</Link>
           </nav>
@@ -40,6 +41,7 @@ export function FundaHeader({ models }: { models: FundaModel[] }) {
         </div>
 
         <nav aria-label="Modelos" className="mood-chips">
+          <Link href={`${base}/probador`}>✨ Probador 3D</Link>
           <Link href={`${base}/catalogo`}>Todas</Link>
           {models.map((model) => (
             <Link key={model.slug} href={`${base}/catalogo?modelo=${model.slug}`}>

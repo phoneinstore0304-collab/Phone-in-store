@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Check } from "lucide-react";
 import { FundaGallery } from "@/components/fundas/funda-gallery";
 import { formatPrice } from "@/lib/format";
 import { fundasConfig } from "@/config/fundas";
 import { useCartStore } from "@/lib/store/cart-store";
+import { estampas } from "@/lib/fundas/probador/estampas";
 import { finishLabel, type Finish, type Funda, type FundaModel } from "@/lib/fundas/types";
 
 // Ficha de la funda: galería + selector de TIPO (mate / brillosa) y MODELO.
@@ -155,6 +157,15 @@ export function FundaPdp({
           {justAdded && <Check className="size-4" aria-hidden />}
           {label}
         </button>
+
+        {estampas.some((e) => e.slug === funda.slug) && (
+          <Link
+            href={`${fundasConfig.basePath}/probador?diseno=${funda.slug}&modelo=${model?.slug ?? ""}&tipo=${finish.toLowerCase()}`}
+            className="mood-btn mood-btn--amarillo mood-btn--full"
+          >
+            Probala en 3D
+          </Link>
+        )}
 
         {funda.isDemo && (
           <p className="mood-notice">

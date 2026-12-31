@@ -1,0 +1,198 @@
+/* Probador 3D de fundas. Usa la paleta y las clases .mood-* de fundas.css. */
+
+.mood-prob-titulo {
+  margin: 6px 0 16px;
+  font-size: clamp(26px, 4vw, 38px);
+  font-weight: 900;
+  line-height: 1.05;
+}
+.mood-prob {
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 900px) {
+  .mood-prob {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 36px;
+  }
+}
+
+/* ---------- Escena ---------- */
+.mood-prob-escena {
+  position: relative;
+  border-radius: 36px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, #fdf6dc 0, #e8d5f8 58%, #d1adf3 100%);
+  height: 62svh;
+  min-height: 430px;
+}
+@media (min-width: 900px) {
+  .mood-prob-escena {
+    position: sticky;
+    top: 108px;
+    height: calc(100svh - 290px);
+    min-height: 500px;
+    max-height: 720px;
+  }
+}
+.mood-prob-lienzo {
+  position: absolute;
+  inset: 0 0 84px;
+  cursor: grab;
+}
+.mood-prob-lienzo:active {
+  cursor: grabbing;
+}
+.mood-prob-lienzo canvas {
+  display: block;
+}
+.mood-prob-cargando {
+  position: absolute;
+  inset: 0 0 84px;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  margin: 0;
+  font-weight: 700;
+  pointer-events: none;
+}
+.mood-prob-cargando img {
+  max-height: 340px;
+}
+.mood-prob-ayuda {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.mood-prob-barra {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+.mood-prob-vistas {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(8px);
+}
+.mood-prob-vistas button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mood-tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.mood-prob-vistas button[aria-pressed="true"] {
+  background: var(--mood-marron);
+  color: var(--mood-crema);
+}
+.mood-prob-vistas button:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- Panel ---------- */
+.mood-prob-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.mood-prob-panel .mood-opt-title span {
+  font-weight: 500;
+}
+/* En celular los diseños van en una fila que se desliza (se ve el cambio sin
+   scrollear); en compu, en grilla. */
+.mood-prob-disenos {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: thin;
+}
+@media (min-width: 900px) {
+  .mood-prob-disenos {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    overflow: visible;
+  }
+}
+.mood-prob-muestra {
+  flex: 0 0 58px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background-size: 190% auto;
+  background-position: center;
+  box-shadow: 0 0 0 1px rgba(103, 80, 72, 0.25);
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+.mood-prob-muestra:hover {
+  transform: translateY(-3px);
+}
+.mood-prob-muestra[aria-pressed="true"],
+.mood-prob-colores button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--mood-marron);
+}
+.mood-prob-colores {
+  display: flex;
+  gap: 12px;
+  padding: 4px;
+}
+.mood-prob-colores button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px rgba(103, 80, 72, 0.25);
+  cursor: pointer;
+}
+.mood-prob-compra {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 24px;
+  background: #fff;
+}
+.mood-prob-compra .mood-pdp-price {
+  margin: 0;
+}
+.mood-prob-aviso {
+  margin: 0;
+  font-weight: 700;
+}
+.mood-prob-aviso:empty {
+  display: none;
+}
+.mood-prob-nota {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.7;
+}
