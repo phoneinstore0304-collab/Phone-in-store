@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FundaCard } from "@/components/fundas/funda-card";
 import { FundaImage } from "@/components/fundas/funda-image";
 import { fundasConfig } from "@/config/fundas";
+import { dibujoFunda, type Estampa } from "@/lib/fundas/dibujo";
 import { getFundaModels, getFundasCatalog } from "@/lib/queries/fundas";
 import { getSiteUrl } from "@/lib/site-url";
 
@@ -27,14 +28,31 @@ export const metadata: Metadata = {
 };
 
 // Ilustraciones decorativas de los círculos de modelos y de los banners
-// (son arte de la marca, no productos). Colores en orden de la paleta.
-const modelStyles = [
-  { bg: "var(--mood-amarillo)", art: "lunares-chocolate" },
-  { bg: "var(--mood-lila)", art: "tartan-amarillo" },
-  { bg: "var(--mood-celeste)", art: "carita" },
-  { bg: "var(--mood-amarillo)", art: "corazones" },
-  { bg: "var(--mood-lila)", art: "flores" },
+// (son arte de la marca, no productos): se dibujan con las medidas reales de
+// cada iPhone. Colores de fondo en orden de la paleta.
+const modelStyles: { bg: string; estampa: Estampa }[] = [
+  { bg: "var(--mood-amarillo)", estampa: "lunares" },
+  { bg: "var(--mood-lila)", estampa: "tartan" },
+  { bg: "var(--mood-celeste)", estampa: "rayas-fucsia" },
+  { bg: "var(--mood-amarillo)", estampa: "corazones" },
+  { bg: "var(--mood-lila)", estampa: "flores" },
+  { bg: "var(--mood-celeste)", estampa: "carita" },
+  { bg: "var(--mood-amarillo)", estampa: "rayas-celeste" },
 ];
+
+// Color del equipo que asoma en el recorte de la cámara (si el modelo no lo
+// tiene, se usa su primer color).
+const colorModelo: Record<string, string> = {
+  "18-pro-max": "borgona",
+  "18-pro": "glaciar",
+  "17-pro-max": "naranja",
+  "17-pro": "azul",
+  "17": "lavanda",
+  "16": "ultramar",
+  "16-pro": "desierto",
+  "15-pro": "natural",
+  "13": "azul",
+};
 
 const marqueeItems = ["mood case ☺", "fundas para tu iPhone", "mood case ☺", "elegí tu mood"];
 
@@ -109,7 +127,7 @@ export default async function FundasHomePage() {
                 >
                   <div className="mood-model-c" style={{ background: style.bg }}>
                     <Image
-                      src={`/fundas/cases/${style.art}.svg`}
+                      src={dibujoFunda(model.slug, style.estampa, colorModelo[model.slug])}
                       alt=""
                       width={150}
                       height={300}
@@ -122,7 +140,7 @@ export default async function FundasHomePage() {
             })}
             <Link href={`${base}/catalogo`} className="mood-model mood-rise" style={{ "--i": 5 } as React.CSSProperties}>
               <div className="mood-model-c" style={{ background: "var(--mood-celeste)" }}>
-                <Image src="/fundas/cases/aura.svg" alt="" width={150} height={300} unoptimized />
+                <Image src={dibujoFunda("18-pro", "aura", "plata")} alt="" width={150} height={300} unoptimized />
               </div>
               Todas
             </Link>
@@ -152,7 +170,7 @@ export default async function FundasHomePage() {
         <section className="mood-collage" aria-label="Colecciones destacadas">
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-amarillo)" }}>
             <div className="mood-bn-art">
-              <FundaImage src="/fundas/cases/sonrisa-b.svg" alt="" sizes="200px" />
+              <FundaImage src={dibujoFunda("18-pro-max", "carita-grande", "glaciar")} alt="" sizes="200px" />
             </div>
             <h3>Nuevos<br />diseños</h3>
             <p>Lo último que llegó a Mood Case.</p>
@@ -160,7 +178,7 @@ export default async function FundasHomePage() {
           </Link>
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-lila)", "--i": 1 } as React.CSSProperties}>
             <div className="mood-bn-art">
-              <FundaImage src="/fundas/cases/flores-b.svg" alt="" sizes="200px" />
+              <FundaImage src={dibujoFunda("17-pro", "flores", "plata")} alt="" sizes="200px" />
             </div>
             <h3>Flores<br />&amp; color</h3>
             <p>Estampas que te levantan el día.</p>
@@ -168,7 +186,7 @@ export default async function FundasHomePage() {
           </Link>
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-celeste)", "--i": 2 } as React.CSSProperties}>
             <div className="mood-bn-art">
-              <FundaImage src="/fundas/cases/lunares-chocolate.svg" alt="" sizes="200px" />
+              <FundaImage src={dibujoFunda("17", "lunares", "salvia")} alt="" sizes="200px" />
             </div>
             <h3>Lunares<br />&amp; rayas</h3>
             <p>Clásicos que nunca fallan.</p>
@@ -185,9 +203,9 @@ export default async function FundasHomePage() {
             </Link>
           </div>
           <div className="mood-wide-i" aria-hidden>
-            <div><FundaImage src="/fundas/cases/corazones.svg" alt="" sizes="200px" /></div>
-            <div><FundaImage src="/fundas/cases/carita.svg" alt="" sizes="200px" /></div>
-            <div><FundaImage src="/fundas/cases/tartan-amarillo.svg" alt="" sizes="200px" /></div>
+            <div><FundaImage src={dibujoFunda("16", "corazones", "rosa")} alt="" sizes="200px" /></div>
+            <div><FundaImage src={dibujoFunda("18-pro", "carita", "borgona")} alt="" sizes="200px" /></div>
+            <div><FundaImage src={dibujoFunda("16-pro", "tartan", "natural")} alt="" sizes="200px" /></div>
           </div>
         </section>
 
