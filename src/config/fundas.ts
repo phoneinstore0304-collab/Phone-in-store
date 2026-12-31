@@ -6,7 +6,7 @@ export const fundasConfig = {
   brand: "Mood Case",
   slogan: "Las fundas que buscabas en un solo lugar",
   description:
-    "Fundas para iPhone con diseños para todos los moods: tartán, vichy, cuadros y más. Elegí tu modelo y retirá en el local.",
+    "Fundas para iPhone con diseños para todos los moods: lunares, tartán, flores, caritas y más. Elegí tu modelo y retirá en el local.",
   // Precio único de TODAS las fundas sublimadas (ARS). Confirmado por la
   // dueña el 18/12/2026. Un solo lugar: no hardcodearlo en componentes.
   price: 35000,

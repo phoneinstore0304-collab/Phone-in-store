@@ -26,15 +26,14 @@ export const metadata: Metadata = {
   },
 };
 
-// Fundas reales (mockups recortados) para los círculos de modelos y los
-// banners. Se generan con scripts/fundas/armar-arte.mjs.
-const recorte = (slug: string) => `/fundas/disenos/${slug}-recorte.webp`;
+// Ilustraciones decorativas de los círculos de modelos y de los banners
+// (son arte de la marca, no productos). Colores en orden de la paleta.
 const modelStyles = [
-  { bg: "var(--mood-amarillo)", art: "vichy-rosa" },
-  { bg: "var(--mood-lila)", art: "tartan-amarillo-clasico" },
-  { bg: "var(--mood-celeste)", art: "tartan-rojo-picnic" },
-  { bg: "var(--mood-amarillo)", art: "tartan-cafe-celeste" },
-  { bg: "var(--mood-lila)", art: "vichy-celeste" },
+  { bg: "var(--mood-amarillo)", art: "lunares-chocolate" },
+  { bg: "var(--mood-lila)", art: "tartan-amarillo" },
+  { bg: "var(--mood-celeste)", art: "carita" },
+  { bg: "var(--mood-amarillo)", art: "corazones" },
+  { bg: "var(--mood-lila)", art: "flores" },
 ];
 
 const marqueeItems = ["mood case ☺", "fundas para tu iPhone", "mood case ☺", "elegí tu mood"];
@@ -67,19 +66,14 @@ export default async function FundasHomePage() {
             Las fundas que <em>buscabas</em> en un <span>solo lugar</span>
           </h1>
           <p>Diseños para todos los moods. Elegí tu iPhone y encontrá tu funda.</p>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10 }}>
-            <Link href={`${base}/catalogo`} className="mood-btn">
-              Ver las fundas
-            </Link>
-            <Link href={`${base}/probador`} className="mood-btn mood-btn--amarillo">
-              Probala en 3D
-            </Link>
-          </div>
+          <Link href={`${base}/catalogo`} className="mood-btn">
+            Ver las fundas
+          </Link>
         </div>
         <div className="mood-hero-art">
           <Image
             src="/fundas/hero.jpg"
-            alt="Fundas Mood Case para iPhone en tartán y vichy sobre un fondo amarillo"
+            alt="Seis fundas para iPhone con estampados de lunares, rayas, tartán y flores sobre un fondo amarillo"
             fill
             priority
             sizes="(min-width: 900px) 50vw, 100vw"
@@ -114,7 +108,13 @@ export default async function FundasHomePage() {
                   style={{ "--i": i } as React.CSSProperties}
                 >
                   <div className="mood-model-c" style={{ background: style.bg }}>
-                    <Image src={recorte(style.art)} alt="" width={150} height={300} />
+                    <Image
+                      src={`/fundas/cases/${style.art}.svg`}
+                      alt=""
+                      width={150}
+                      height={300}
+                      unoptimized
+                    />
                   </div>
                   {model.label}
                 </Link>
@@ -122,7 +122,7 @@ export default async function FundasHomePage() {
             })}
             <Link href={`${base}/catalogo`} className="mood-model mood-rise" style={{ "--i": 5 } as React.CSSProperties}>
               <div className="mood-model-c" style={{ background: "var(--mood-celeste)" }}>
-                <Image src={recorte("vichy-verde")} alt="" width={150} height={300} />
+                <Image src="/fundas/cases/aura.svg" alt="" width={150} height={300} unoptimized />
               </div>
               Todas
             </Link>
@@ -142,8 +142,8 @@ export default async function FundasHomePage() {
           </div>
           {isDemo && (
             <p className="mood-notice" style={{ marginTop: 20 }}>
-              Estas fundas son de ejemplo. Cuando se carguen los diseños en el panel
-              (Fundas → Diseños), aparecen acá solos.
+              Estas fundas son de ejemplo. Cuando se carguen las fundas reales en la
+              categoría «Fundas» del panel de administración, aparecen acá solas.
             </p>
           )}
         </section>
@@ -152,7 +152,7 @@ export default async function FundasHomePage() {
         <section className="mood-collage" aria-label="Colecciones destacadas">
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-amarillo)" }}>
             <div className="mood-bn-art">
-              <FundaImage src={recorte("cuadros-bordo-celeste")} alt="" sizes="200px" />
+              <FundaImage src="/fundas/cases/sonrisa-b.svg" alt="" sizes="200px" />
             </div>
             <h3>Nuevos<br />diseños</h3>
             <p>Lo último que llegó a Mood Case.</p>
@@ -160,19 +160,19 @@ export default async function FundasHomePage() {
           </Link>
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-lila)", "--i": 1 } as React.CSSProperties}>
             <div className="mood-bn-art">
-              <FundaImage src={recorte("tartan-cafe-clasico")} alt="" sizes="200px" />
+              <FundaImage src="/fundas/cases/flores-b.svg" alt="" sizes="200px" />
             </div>
-            <h3>Tartán<br />clásico</h3>
-            <p>Cuadros escoceses para todos los días.</p>
-            <span className="mood-pill">Ver fundas</span>
+            <h3>Flores<br />&amp; color</h3>
+            <p>Estampas que te levantan el día.</p>
+            <span className="mood-pill">Ver colección</span>
           </Link>
           <Link href={`${base}/catalogo`} className="mood-bn mood-rise" style={{ background: "var(--mood-celeste)", "--i": 2 } as React.CSSProperties}>
             <div className="mood-bn-art">
-              <FundaImage src={recorte("vichy-amarillo")} alt="" sizes="200px" />
+              <FundaImage src="/fundas/cases/lunares-chocolate.svg" alt="" sizes="200px" />
             </div>
-            <h3>Vichy<br />pastel</h3>
-            <p>Cuadritos suaves en varios colores.</p>
-            <span className="mood-pill">Ver fundas</span>
+            <h3>Lunares<br />&amp; rayas</h3>
+            <p>Clásicos que nunca fallan.</p>
+            <span className="mood-pill">Ver colección</span>
           </Link>
         </section>
 
@@ -185,9 +185,9 @@ export default async function FundasHomePage() {
             </Link>
           </div>
           <div className="mood-wide-i" aria-hidden>
-            <div><FundaImage src={recorte("tartan-naranja-celeste")} alt="" sizes="200px" /></div>
-            <div><FundaImage src={recorte("tartan-crema-verde")} alt="" sizes="200px" /></div>
-            <div><FundaImage src={recorte("vichy-gris")} alt="" sizes="200px" /></div>
+            <div><FundaImage src="/fundas/cases/corazones.svg" alt="" sizes="200px" /></div>
+            <div><FundaImage src="/fundas/cases/carita.svg" alt="" sizes="200px" /></div>
+            <div><FundaImage src="/fundas/cases/tartan-amarillo.svg" alt="" sizes="200px" /></div>
           </div>
         </section>
 
